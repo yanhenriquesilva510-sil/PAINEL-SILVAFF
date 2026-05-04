@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PAINEL SILVAD7 - LOGIN</title>
+    <style>
+        :root {
+            --primary: #00f2ff;
+            --bg-dark: #0a0a0a;
+            --panel-bg: #121212;
+            --text: #ffffff;
+            --error: #ff4444;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text);
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        /* Tela de Login */
+        #login-screen {
+            background: var(--panel-bg);
+            width: 300px;
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid var(--primary);
+            text-align: center;
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.2);
+            z-index: 100;
+        }
+
+        #key-input {
+            width: 90%;
+            padding: 12px;
+            margin: 20px 0;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            color: white;
+            border-radius: 5px;
+            text-align: center;
+            outline: none;
+        }
+
+        #key-input:focus { border-color: var(--primary); }
+
+        #btn-login {
+            width: 100%;
+            padding: 10px;
+            background: var(--primary);
+            border: none;
+            color: #000;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        /* Painel Principal (Invisível no início) */
+        #main-panel {
+            display: none; /* Escondido até validar a key */
+            background: var(--panel-bg);
+            width: 320px;
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid var(--primary);
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.2);
+            position: relative;
+        }
+
+        /* Estilos de funções (os mesmos do anterior) */
+        .section-title { font-size: 0.8rem; color: #888; margin: 15px 0 5px; text-transform: uppercase; }
+        .control-group { background: #1a1a1a; padding: 10px; border-radius: 8px; margin-bottom: 10px; }
+        
+        .switch-container { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; }
+        .switch { position: relative; display: inline-block; width: 40px; height: 20px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #333; transition: .4s; border-radius: 20px; }
+        .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        input[type="range"] { width: 100%; accent-color: var(--primary); }
+
+        #btn-inject {
+            width: 100%; padding: 12px; background: transparent; border: 2px solid var(--primary);
+            color: var(--primary); font-weight: bold; border-radius: 5px; cursor: pointer; margin-top: 10px;
+        }
+
+        .aim-parts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin-top: 10px; }
+        .aim-btn { background: #222; border: 1px solid #444; color: white; padding: 5px; font-size: 0.7rem; cursor: pointer; border-radius: 4px; }
+        .aim-btn.active { border-color: var(--primary); color: var(--primary); }
+        
+        #btn-hide { position: absolute; top: 10px; right: 10px; cursor: pointer; color: #555; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <h2 style="color: var(--primary); margin: 0;">SILVAD7 LOGIN</h2>
+        <p style="font-size: 0.8rem; color: #888;">Insira sua chave de acesso</p>
+        <input type="text" id="key-input" placeholder="DIGITE A KEY AQUI">
+        <button id="btn-login" onclick="validateKey()">ENTRAR NO PAINEL</button>
+        <p id="error-msg" style="color: var(--error); font-size: 0.8rem; margin-top: 10px; display: none;">KEY INCORRETA!</p>
+    </div>
+
+    <div id="main-panel">
+        <div id="btn-hide" onclick="minimizePanel()">✖</div>
+        <h2 style="text-align: center; color: var(--primary); text-shadow: 0 0 10px var(--primary);">PAINEL SILVAD7</h2>
+
+        <div class="section-title">Aimbot Config</div>
+        <div class="control-group">
+            <div class="switch-container">
+                <span>Aimbot Full</span>
+                <label class="switch"><input type="checkbox" class="feature"><span class="slider"></span></label>
+            </div>
+            <div class="aim-parts">
+                <button class="aim-btn feature" onclick="setAim(this)">CABEÇA</button>
+                <button class="aim-btn feature" onclick="setAim(this)">PESCOÇO</button>
+                <button class="aim-btn feature" onclick="setAim(this)">PEITO</button>
+            </div>
+        </div>
+
+        <div class="section-title">Ajustes</div>
+        <div class="control-group">
+            <span>Regedit VIP</span>
+            <input type="range" min="0" max="100" value="70" class="feature">
+            <span>FOV Range</span>
+            <input type="range" min="0" max="100" value="40" class="feature">
+        </div>
+
+        <button id="btn-inject">INJETAR CÓDIGOS</button>
+    </div>
+
+    <script>
+        const correctKey = "SILVA-AKNVP";
+        const loginScreen = document.getElementById('login-screen');
+        const mainPanel = document.getElementById('main-panel');
+        const keyInput = document.getElementById('key-input');
+        const errorMsg = document.getElementById('error-msg');
+        const btnInject = document.getElementById('btn-inject');
+        const features = document.querySelectorAll('.feature');
+
+        function validateKey() {
+            if (keyInput.value === correctKey) {
+                loginScreen.style.display = 'none';
+                mainPanel.style.display = 'block';
+            } else {
+                errorMsg.style.display = 'block';
+                keyInput.style.borderColor = 'var(--error)';
+                setTimeout(() => {
+                    errorMsg.style.display = 'none';
+                    keyInput.style.borderColor = '#333';
+                }, 2000);
+            }
+        }
+
+        function setAim(btn) {
+            document.querySelectorAll('.aim-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            resetInjectBtn();
+        }
+
+        btnInject.addEventListener('click', () => {
+            btnInject.disabled = true;
+            btnInject.innerText = "INJETANDO CÓDIGO...";
+
+            setTimeout(() => {
+                btnInject.innerText = "CÓDIGOS INJETADOS COM SUCESSO";
+                btnInject.style.borderColor = "#00ff00";
+                btnInject.style.color = "#00ff00";
+            }, 5000);
+        });
+
+        function resetInjectBtn() {
+            btnInject.disabled = false;
+            btnInject.innerText = "INJETAR CÓDIGOS";
+            btnInject.style.borderColor = "var(--primary)";
+            btnInject.style.color = "var(--primary)";
+        }
+
+        features.forEach(el => {
+            el.addEventListener('input', resetInjectBtn);
+            el.addEventListener('click', resetInjectBtn);
+        });
+
+        function minimizePanel() {
+            alert("Painel minimizado!");
+            // Aqui você poderia adicionar a lógica de esconder para um ícone flutuante
+        }
+    </script>
+</body>
+</html>
